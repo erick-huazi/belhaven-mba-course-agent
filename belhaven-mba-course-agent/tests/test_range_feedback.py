@@ -7,6 +7,7 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from demo_range_review import exercise
+from grade_rubric import compare_with_reference, review_from_reference
 from rubric_bounds import possible_total
 from rubric_feedback import feedback_text, write_feedback
 from rubric_passages import check_draft
@@ -61,6 +62,27 @@ class RangeFeedbackTests(unittest.TestCase):
         self.assertIsNone(report["aggregate"])
         self.assertNotIn("(6.25, 8.5]", feedback_text(report))
         self.assertNotIn("建议修改", feedback_text(report))
+
+    def test_percentage_row_combines_using_decimal_input_values(self):
+        mixed = [{"status": "assessed", "weight": 3, "fraction": 0.1, "earned_points": 3 * 0.1},
+                 {"status": "level_only", "weight": 1, "score_interval":
+                  {"lower": 0.2, "upper": 1, "lower_inclusive": False, "upper_inclusive": True}}]
+        limits = possible_total(mixed)
+        self.assertEqual((limits["lower"], limits["upper"]), ("0.5", "1.3"))
+
+    def test_exact_report_does_not_show_binary_float_artifacts(self):
+        teacher = {"rubric": {"title": "Practice case", "source": {"location": "practice.txt",
+                              "detail": "two criteria"}}, "criteria": [
+                  {"id": "a", "description": "Case", "points": 3},
+                  {"id": "b", "description": "Decision", "points": 1}]}
+        template = review_from_reference(teacher)
+        review = copy.deepcopy(template)
+        for row, fraction in zip(review["criteria"], [0.1, 0.2]):
+            row["judgment"] = {"status": "assessed", "fraction": fraction, "reviewer": "Reviewer",
+                               "reason": "Practice judgment", "evidence": [{"location": "draft", "detail": "Finding"}]}
+        report = compare_with_reference(review, template)
+        self.assertEqual(report["criteria"][0]["earned_points"], 0.3)
+        self.assertEqual(report["aggregate"]["earned_points"], 0.5)
 
     def test_missing_quote_for_level_only_row_suppresses_interval(self):
         path = Path(self.folder.name) / "draft.txt"

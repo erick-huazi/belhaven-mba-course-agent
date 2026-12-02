@@ -10,6 +10,8 @@ from pathlib import PureWindowsPath
 import json
 import math
 import sys
+from decimal import Decimal
+from rubric_bounds import possible_total
 from pathlib import Path
 
 MAX_BYTES = 1_000_000
@@ -126,7 +128,7 @@ def assess_points(judgment, ratings, weight, name, ranged):
         if "rating_id" in judgment:
             raise InputError(f"{name} has no fixed levels for this rating_id")
         fraction = require_number(judgment.get("fraction"), name + ".judgment.fraction", min_value=0, max_value=1)
-        return {"fraction": fraction, "earned_points": weight * fraction}
+        return {"fraction": fraction, "earned_points": float(Decimal(str(weight)) * Decimal(str(fraction)))}
     rating_id = require_text(judgment.get("rating_id"), name + ".judgment.rating_id")
     if rating_id not in ratings:
         raise InputError(f"{name}.judgment.rating_id {rating_id!r} is not a level for this criterion")
@@ -265,12 +267,14 @@ def grade(data, evidence_root=None, *, row_issues=None):
             row_issues.append({"code": "invalid_review_evidence_or_judgment", "id": ident, "detail": str(exc)})
             continue
         results.append(result)
-    total_weight = sum(x["weight"] for x in results)
     incomplete = bool(row_issues) or any(row["status"] != "assessed" for row in results)
     score = None
     if not incomplete:
-        score = {"weighted_fraction": math.fsum(x["earned_points"] for x in results) / total_weight,
-                 "maximum_weight": total_weight}
+        totals = possible_total(results)
+        earned, maximum = Decimal(totals["lower"]), Decimal(totals["maximum"])
+        score = {"weighted_fraction": float(earned / maximum), "maximum_weight": float(maximum)}
+        if row_issues is not None:
+            score["earned_points"] = float(earned)
     source_result = {"location": location, "detail": source_detail}
     if source_binding is not None:
         source_result["binding"] = source_binding
@@ -411,12 +415,8 @@ def compare_with_reference(review, reference_review, evidence_root=None):
         elif item["status"] != "assessed":
             issue("unassessed_criterion", id=item["id"], reason=item["reason"])
     if not issues:
-        total = score["aggregate"]
-        report.update(status="ready", complete=True,
-                      aggregate={**total, "earned_points": math.fsum(
-                          item["earned_points"] for item in score["criteria"])})
+        report.update(status="ready", complete=True, aggregate=score["aggregate"])
     elif all(item["code"] == "range_points_pending" for item in issues):
-        from rubric_bounds import possible_total
         report["possible_points"] = possible_total(report["criteria"])
     return report
 
