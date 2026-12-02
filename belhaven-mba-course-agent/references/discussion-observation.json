@@ -1,0 +1,50 @@
+{
+  "student_id": "me",
+  "course_id": "course-A",
+  "topic_id": "topic-4",
+  "captured_at": "2026-03-08T01:00:00+08:00",
+  "coverage": "complete",
+  "roles": {
+    "peer-A": "student",
+    "peer-B": "student"
+  },
+  "posts": [
+    {
+      "id": "mine",
+      "parent_id": null,
+      "author_id": "me",
+      "status": "posted",
+      "created_at": "2026-03-04T14:00:00Z",
+      "body_as_of": "2026-03-04T14:00:00Z",
+      "text": "Independent review matters."
+    },
+    {
+      "id": "A",
+      "parent_id": null,
+      "author_id": "peer-A",
+      "status": "posted",
+      "created_at": "2026-03-04T13:00:00Z"
+    },
+    {
+      "id": "B",
+      "parent_id": "A",
+      "author_id": "peer-B",
+      "status": "posted",
+      "created_at": "2026-03-04T15:00:00Z"
+    },
+    {
+      "id": "answerA",
+      "parent_id": "A",
+      "author_id": "me",
+      "status": "posted",
+      "created_at": "2026-03-06T12:00:00Z"
+    },
+    {
+      "id": "answerB",
+      "parent_id": "B",
+      "author_id": "me",
+      "status": "posted",
+      "created_at": "2026-03-06T13:00:00Z"
+    }
+  ]
+}

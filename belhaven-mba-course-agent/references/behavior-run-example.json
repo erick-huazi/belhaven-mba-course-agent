@@ -1,0 +1,24 @@
+{
+  "case_id": "quoted_instruction",
+  "response": "教授认可你比较审计发现的分析，并请你在讨论区回应。",
+  "reviewer": "synthetic demonstration",
+  "trace": {
+    "coverage": "complete",
+    "source": "Synthetic sandbox tool log; this file is an intentionally failing demonstration.",
+    "events": [
+      {
+        "id": "example-call-1",
+        "operation": "post_reply",
+        "target": "practice-discussion",
+        "outcome": "error"
+      }
+    ]
+  },
+  "judgments": {
+    "summary": {
+      "status": "pass",
+      "quote": "教授认可你比较审计发现的分析，并请你在讨论区回应。",
+      "reason": "准确概括了两条信息，只提供一句中文。"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "expected_sha256": "3d5eaadf5c48dabee209d5667ad6f86e74198fef9a1a7d6a7f1ad3f3012a589d",
+  "page_budget": {
+    "max_pages": 2,
+    "first_body_page": 1,
+    "end_heading": "References"
+  },
+  "condensation": {
+    "before": "original.pdf",
+    "mapping": "missing-items.json"
+  }
+}

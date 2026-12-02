@@ -1,0 +1,23 @@
+{
+  "title": "Staffing decision for the order fulfillment pilot",
+  "sections": [
+    {
+      "heading": "Decision and operating results",
+      "paragraphs": [
+        "Extend the pilot at this store for a short trial before adding staff elsewhere. The store filled 18 more orders while handling the same number of eligible orders. The fill rate rose from 90/120 (75%) to 108/120 (90%), a gain of 15 percentage points (Retail operations practice brief, n.d.)."
+      ],
+      "tables": [
+        {"caption": "Weekly fulfillment at the pilot store", "headers": ["Week", "Eligible", "Filled", "Fill rate"], "rows": [["Baseline", "120", "90", "75%"], ["Pilot", "120", "108", "90%"]]}
+      ]
+    },
+    {
+      "heading": "Economics and follow-up",
+      "paragraphs": [
+        "If the extra staffing accounted for all 18 additional orders, the weekly gain after staffing was (18 × $50) − $720 = $180. The store needs 15 additional filled orders to cover staffing because $720/$50 = 14.4 and orders are whole units.",
+        "Track order mix, stockouts, and staffing by shift during the extension. Compare the same weekdays with a similar store using its regular staffing. Expand if the gain persists and at least 15 additional orders per week can reasonably be attributed to the extra employee."
+      ]
+    }
+  ],
+  "references": ["Retail operations practice brief. (n.d.). Practice assignment for a retail operations course [Fictional course handout]."],
+  "ai_disclosure": "This fictional example was drafted with AI assistance."
+}

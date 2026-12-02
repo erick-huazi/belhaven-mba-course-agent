@@ -1,0 +1,7 @@
+* text=auto
+# The v11 package includes byte-verified assets from different platforms.
+belhaven-mba-course-agent/** -text
+workbuddy/SKILL.md -text
+*.docx binary
+*.pdf binary
+*.png binary

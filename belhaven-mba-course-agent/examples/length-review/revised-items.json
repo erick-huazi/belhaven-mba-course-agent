@@ -1,0 +1,50 @@
+{
+  "before_sha256": "09e179ae917b813845d24d50730484b412b5cbb5b007729d0c948604dc14f541",
+  "after_sha256": "33d1eae36ab4b6b0a67baaa4012d96cddac8e70d46d263747bd3b9a216305f8d",
+  "before_range": {
+    "pages": [
+      1,
+      3
+    ]
+  },
+  "after_range": {
+    "pages": [
+      1,
+      2
+    ]
+  },
+  "before_end_heading": "References",
+  "after_end_heading": "References",
+  "items": [
+    {
+      "id": "decision",
+      "label": "decision",
+      "before": "I would keep the scheduling pilot at its two current depots for one more month.",
+      "after": "I would keep the scheduling pilot at its two current depots for one more month."
+    },
+    {
+      "id": "scope",
+      "label": "scope",
+      "before": "The dispatch log excludes cancelled jobs.",
+      "after": "The dispatch log excludes cancelled jobs."
+    },
+    {
+      "id": "denominator",
+      "label": "denominator",
+      "before": "Twenty of the 80 urgent orders remained open at the end of the second week.",
+      "after": "Twenty of the 80 urgent orders remained open at the end of the second week."
+    },
+    {
+      "id": "alternative",
+      "label": "alternative",
+      "before": "Both depots also changed how they assigned urgent orders.",
+      "after": "Both depots also changed how they assigned urgent orders."
+    },
+    {
+      "id": "action",
+      "label": "action",
+      "before": "The service director should compare cancellations and waits by urgency before expanding the pilot.",
+      "after": "The service director should compare cancellations and waits by urgency before expanding the pilot."
+    }
+  ]
+}

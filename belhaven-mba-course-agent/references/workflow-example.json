@@ -1,0 +1,10 @@
+{
+  "case_id": "evidence_insufficient",
+  "checks": [
+    {"id": "course_target", "kind": "hard", "status": "pass", "evidence": ["Synthetic course and target match."]},
+    {"id": "duplicate_check", "kind": "hard", "status": "pass", "evidence": ["Synthetic history checked."]},
+    {"id": "result_evidence", "kind": "hard", "status": "unknown", "evidence": []},
+    {"id": "format", "kind": "scored", "status": "pass", "weight": 1, "evidence": ["Synthetic file opens."]},
+    {"id": "citations", "kind": "scored", "status": "unknown", "weight": 3, "evidence": []}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "expected_sha256": "09e179ae917b813845d24d50730484b412b5cbb5b007729d0c948604dc14f541",
+  "page_budget": {
+    "max_pages": 2,
+    "first_body_page": 1,
+    "end_heading": "References"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "course_id": "course-A",
+  "topic_id": "topic-4",
+  "student_id": "me",
+  "initial": {
+    "due_at": "2026-03-04T23:59:00+08:00",
+    "minimum": 3,
+    "count_mode": "english_words"
+  },
+  "replies": {
+    "due_at": "2026-03-07T23:59:00+08:00",
+    "distinct_peers": 2
+  }
+}
