@@ -60,6 +60,7 @@ class CanvasRubricImportTests(unittest.TestCase):
                          {"path": "来源/canvas.json", "sha256": sha256(self.source.read_bytes()).hexdigest()})
         self.assertEqual([row["id"] for row in teacher["unscored_criteria"]], ["attendance"])
         row, = teacher["criteria"]
+        self.assertNotIn("criterion_use_range", row)  # Preserve fixed references exported by v12.
         self.assertEqual((row["id"], row["long_description"]), ("12", self.raw["data"][0]["long_description"]))
         self.assertEqual([rating["id"] for rating in row["ratings"]], ["0", "23", "17"])
         self.assertEqual(row["ratings"][0]["long_description"], self.raw["data"][0]["ratings"][0]["long_description"])
@@ -124,7 +125,39 @@ class CanvasRubricImportTests(unittest.TestCase):
                     import_file(self.source, self.destination)
                 self.assertFalse(self.destination.exists())
 
-    def test_nonadditive_ranges_and_modes(self):
+    def test_range_import_preserves_anchors_and_source_replay(self):
+        row = self.raw["data"][0]
+        row["criterion_use_range"] = True
+        self.save(self.raw)
+        proc = self.run_cli("import_canvas_rubric.py", self.source, self.destination, "--evidence-root", ".")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        teacher = json.loads(self.destination.read_text(encoding="utf-8"))
+        imported, = teacher["criteria"]
+        self.assertIs(imported["criterion_use_range"], True)
+        self.assertEqual([(r["id"], r["points"]) for r in imported["ratings"]],
+                         [("0", 5.5), ("23", 2.5), ("17", 0)])
+        self.assertEqual(imported["ratings"][0]["long_description"], row["ratings"][0]["long_description"])
+        proc = self.run_cli("grade_rubric.py", "--template", "--against", self.destination, "--evidence-root", ".")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        copied, = json.loads(proc.stdout)["criteria"]
+        self.assertIs(copied["criterion_use_range"], True)
+        self.assertEqual(copied["ratings"], imported["ratings"])
+        imported.pop("criterion_use_range")
+        self.destination.write_text(json.dumps(teacher), encoding="utf-8")
+        proc = self.run_cli("grade_rubric.py", "--template", "--against", self.destination, "--evidence-root", ".")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("differs from the bound Canvas rubric", proc.stderr)
+
+    def test_duplicate_range_anchors_prevent_publishing(self):
+        row = self.raw["data"][0]
+        row["criterion_use_range"] = True
+        row["ratings"][1]["points"] = row["ratings"][0]["points"]
+        self.save(self.raw)
+        with self.assertRaises(ValueError):
+            import_file(self.source, self.destination)
+        self.assertFalse(self.destination.exists())
+
+    def test_nonadditive_and_hidden_modes(self):
         for field, value in [("points_possible", 15.5), ("points_possible", True),
                              ("free_form_criterion_comments", True), ("hide_points", True),
                              ("hide_score_total", True), ("free_form_criterion_comments", "false")]:
@@ -132,7 +165,7 @@ class CanvasRubricImportTests(unittest.TestCase):
                 self.save(dict(self.raw, **{field: value}))
                 with self.assertRaises(ValueError):
                     import_file(self.source, self.destination)
-        for field, value in [("criterion_use_range", True), ("criterion_use_range", "false"),
+        for field, value in [("criterion_use_range", 1), ("criterion_use_range", "false"),
                              ("ignore_for_scoring", 0), ("points", True)]:
             with self.subTest(field=field, value=value):
                 raw = copy.deepcopy(self.raw)

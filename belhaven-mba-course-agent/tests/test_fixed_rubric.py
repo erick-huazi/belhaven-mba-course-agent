@@ -135,7 +135,7 @@ class FixedRubricTests(unittest.TestCase):
 
     def test_range_flag_is_not_read_as_fixed(self):
         self.source["criteria"][0]["criterion_use_range"] = True
-        self.assertIn("range grading is unsupported", self.template(2))
+        self.assertIs(self.template()["criteria"][0]["criterion_use_range"], True)
         self.source["criteria"][0]["criterion_use_range"] = False
         self.template()
         self.review["criteria"][0]["criterion_use_range"] = True

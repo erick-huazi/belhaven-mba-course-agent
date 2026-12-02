@@ -56,15 +56,18 @@ def require_number(value, name, *, min_value, max_value, positive=False):
     return float(value)
 
 
-def fixed_ratings(entry, weight, name):
-    """Validate a discrete instructor scale and index its levels within this criterion."""
-    if entry.get("criterion_use_range", False) is not False:
-        raise InputError(f"{name}.criterion_use_range must be false; range grading is unsupported")
+def rating_scale(entry, weight, name):
+    """Index this criterion's levels; Canvas range anchors are ordered high to low."""
+    ranged = entry.get("criterion_use_range", False)
+    if type(ranged) is not bool:
+        raise InputError(f"{name}.criterion_use_range requires a boolean")
     if "ratings" not in entry:
+        if ranged:
+            raise InputError(f"{name}.ratings is required for a range criterion")
         return {}
     levels = entry["ratings"]
     if not isinstance(levels, list) or not levels:
-        raise InputError(f"{name}.ratings must be a nonempty list of fixed levels")
+        raise InputError(f"{name}.ratings must be a nonempty list of levels")
     ratings = {}
     for index, level in enumerate(levels):
         label = f"{name}.ratings[{index}]"
@@ -79,10 +82,46 @@ def fixed_ratings(entry, weight, name):
         ratings[ident] = rating
     if max(level["points"] for level in ratings.values()) != weight:
         raise InputError(f"{name}.ratings must include a level worth the full criterion weight")
+    if ranged:
+        anchors = [level["points"] for level in ratings.values()]
+        if any(upper <= lower for upper, lower in zip(anchors, anchors[1:])):
+            raise InputError(f"{name}.ratings range anchors must be strictly descending")
     return ratings
 
 
-def assess_points(judgment, ratings, weight, name):
+def range_level(judgment, ratings, rating_id, weight, name):
+    levels = list(ratings.values())
+    index = list(ratings).index(rating_id)
+    upper = levels[index]["points"]
+    last = index == len(levels) - 1
+    lower = 0.0 if last else levels[index + 1]["points"]
+    interval = {"lower": lower, "upper": upper, "lower_inclusive": last, "upper_inclusive": True}
+    result = {"rating_id": rating_id, "rating": levels[index], "score_interval": interval,
+              "next_level": levels[index - 1] if index else None}
+    if judgment["status"] == "level_only":
+        if "awarded_points" in judgment or "fraction" in judgment:
+            raise InputError(name + ".level_only cannot include points or a fraction")
+        return result
+    points = require_number(judgment.get("awarded_points"), name + ".judgment.awarded_points",
+                            min_value=0, max_value=weight)
+    if points > upper or points < lower or (points == lower and not last):
+        matching_level = next(level for level in reversed(levels) if level["points"] >= points)
+        left = "[" if last else "("
+        raise InputError(
+            f"{name}.awarded_points {points} is outside selected range {rating_id!r} "
+            f"({levels[index]['description']}), {left}{lower}, {upper}]. "
+            f"The Canvas range for this score is {matching_level['id']!r} "
+            f"({matching_level['description']})")
+    result.update(earned_points=points, fraction=points / weight)
+    return result
+
+
+def assess_points(judgment, ratings, weight, name, ranged):
+    if not ranged:
+        if judgment["status"] == "level_only":
+            raise InputError(name + ".level_only requires a range criterion")
+        if "awarded_points" in judgment:
+            raise InputError(name + ".awarded_points is for range criteria")
     if not ratings:
         if "rating_id" in judgment:
             raise InputError(f"{name} has no fixed levels for this rating_id")
@@ -92,12 +131,16 @@ def assess_points(judgment, ratings, weight, name):
     if rating_id not in ratings:
         raise InputError(f"{name}.judgment.rating_id {rating_id!r} is not a level for this criterion")
     level = ratings[rating_id]
-    fraction = level["points"] / weight
+    if ranged:
+        result = range_level(judgment, ratings, rating_id, weight, name)
+    else:
+        result = {"rating_id": rating_id, "rating": level,
+                  "fraction": level["points"] / weight, "earned_points": level["points"]}
     if "fraction" in judgment:
         supplied = require_number(judgment["fraction"], name + ".judgment.fraction", min_value=0, max_value=1)
-        if not math.isclose(supplied, fraction, rel_tol=1e-12):
+        if not math.isclose(supplied, result["fraction"], rel_tol=1e-12):
             raise InputError(f"{name}.judgment.fraction conflicts with level {rating_id!r}")
-    return {"rating_id": rating_id, "rating": level, "fraction": fraction, "earned_points": level["points"]}
+    return result
 
 
 def check_binding(item, root, label):
@@ -139,18 +182,18 @@ def grade_criterion(entry, ident, name, root, template_source):
     description = require_text(entry.get("description"), name + ".description")
     weight = require_number(entry.get("weight"), name + ".weight", min_value=0,
                             max_value=LIMIT_NUMBER, positive=True)
-    ratings = fixed_ratings(entry, weight, name)
+    ratings = rating_scale(entry, weight, name)
     judgment = require_object(entry.get("judgment"), name + ".judgment")
     status = judgment.get("status")
-    if status not in ("assessed", "unknown", "not_assessed"):
-        raise InputError(name + ".judgment.status must be assessed, unknown, or not_assessed")
+    if status not in ("assessed", "level_only", "unknown", "not_assessed"):
+        raise InputError(name + ".judgment.status must be assessed, level_only, unknown, or not_assessed")
     result = {"id": ident, "description": description, "weight": weight, "status": status}
     if "long_description" in entry:
         result["long_description"] = require_text(entry["long_description"], name + ".long_description")
-    if status == "assessed":
+    if status in ("assessed", "level_only"):
         if template_source or description == TEMPLATE["criteria"][0]["description"]:
             raise InputError(name + " cannot be assessed while template placeholders remain")
-        result.update(assess_points(judgment, ratings, weight, name))
+        result.update(assess_points(judgment, ratings, weight, name, entry.get("criterion_use_range", False)))
         reviewer = require_text(judgment.get("reviewer"), name + ".judgment.reviewer")
         reason = require_text(judgment.get("reason"), name + ".judgment.reason")
         evidence = judgment.get("evidence")
@@ -165,9 +208,13 @@ def grade_criterion(entry, ident, name, root, template_source):
             if file_binding is not None:
                 checked_item["binding"] = file_binding
             checked.append(checked_item)
+        if "revision_action" in judgment:
+            result["revision_action"] = require_text(judgment["revision_action"], name + ".judgment.revision_action")
         result.update({"reviewer": reviewer, "reason": reason,
                        "evidence": checked})
     else:
+        if "awarded_points" in judgment:
+            raise InputError(name + " cannot award points while not assessed")
         if judgment.get("fraction") is not None:
             raise InputError(name + " cannot have a fraction while not assessed")
         if judgment.get("rating_id") is not None:
@@ -332,11 +379,13 @@ def compare_with_reference(review, reference_review, evidence_root=None):
         if row.get("long_description") != baseline.get("long_description"):
             issue("long_description_changed", id=ident)
         try:
-            previous = fixed_ratings(baseline, baseline["weight"], "reference criterion " + ident)
-            actual = fixed_ratings(row, points, "review criterion " + ident)
+            previous = rating_scale(baseline, baseline["weight"], "reference criterion " + ident)
+            actual = rating_scale(row, points, "review criterion " + ident)
         except InputError as exc:
             issue("invalid_rating_scale", id=ident, detail=str(exc))
             continue
+        if row.get("criterion_use_range", False) != baseline.get("criterion_use_range", False):
+            issue("range_mode_changed", id=ident)
         if previous != actual:
             changed = sorted(key for key in previous.keys() | actual.keys() if previous.get(key) != actual.get(key))
             issue("rating_scale_changed", id=ident, ratings=changed)
@@ -357,20 +406,26 @@ def compare_with_reference(review, reference_review, evidence_root=None):
     report["criteria"] = score["criteria"]
     report["binding_mode"] = score["binding_mode"]
     for item in score["criteria"]:
-        if item["status"] != "assessed":
+        if item["status"] == "level_only":
+            issue("range_points_pending", id=item["id"])
+        elif item["status"] != "assessed":
             issue("unassessed_criterion", id=item["id"], reason=item["reason"])
     if not issues:
         total = score["aggregate"]
         report.update(status="ready", complete=True,
                       aggregate={**total, "earned_points": math.fsum(
                           item["earned_points"] for item in score["criteria"])})
+    elif all(item["code"] == "range_points_pending" for item in issues):
+        from rubric_bounds import possible_total
+        report["possible_points"] = possible_total(report["criteria"])
     return report
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Offline advisory calculation from explicitly supplied rubric criteria, human judgments and evidence. Optionally checks bound files under an explicit local root; never infers quality, uploads data, or assigns official grades.",
-        epilog=("For each criterion use judgment.status=assessed with rating_id for a fixed level "
+        epilog=("For each criterion use judgment.status=assessed with rating_id for a fixed level, "
+                "rating_id and awarded_points for a range (or level_only with just rating_id), "
                 "or fraction (0..1) for a criterion without levels, plus reviewer, "
                 "reason and evidence, a nonempty list of {location, detail} objects; or use "
                 "unknown/not_assessed with a reason and no fraction. The rubric requires a "
@@ -382,9 +437,12 @@ def main(argv=None):
                         help="Use an independently transcribed instructor rubric. With --template, emit its rows for review.")
     parser.add_argument("--evidence-root", type=Path, help="Strictly check source and each assessed evidence binding: {path: relative local path, sha256: hex}; refuses paths outside this root")
     parser.add_argument("--draft", type=Path, help="Check quoted evidence against this local final draft; requires input and --against")
+    parser.add_argument("--feedback-md", type=Path, help="Write the checked feedback to a new Markdown file; requires --draft")
     args = parser.parse_args(argv)
     if args.draft and (not args.input or not args.against or args.template):
         parser.error("--draft requires a review input and --against")
+    if args.feedback_md and not args.draft:
+        parser.error("--feedback-md requires --draft")
     if args.template and not args.against:
         if args.input or args.evidence_root:
             parser.error("--template cannot be combined with input or evidence root")
@@ -405,6 +463,9 @@ def main(argv=None):
                 if args.draft:
                     from rubric_passages import check_draft
                     result = check_draft(result, review, args.draft)
+                    if args.feedback_md:
+                        from rubric_feedback import write_feedback
+                        write_feedback(result, args.feedback_md)
         else:
             result = grade(read_json(args.input), evidence_root=args.evidence_root)
     except (ValueError, OSError, UnicodeError, RecursionError) as exc:

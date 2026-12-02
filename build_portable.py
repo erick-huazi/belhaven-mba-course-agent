@@ -44,7 +44,8 @@ def main():
                f"integrations/copilot/{COPILOT}": profile}
     # Include explicitly selected fictional coursework only.
     for key in ("examples/workbuddy/assignment.json", "examples/workbuddy/brief.md",
-                "examples/rubric/canvas.json", "examples/rubric/memo.txt"):
+                "examples/rubric/canvas.json", "examples/rubric/canvas-range.json",
+                "examples/rubric/memo.txt", "examples/rubric/range-feedback.md"):
         path = SKILL / key
         if path.is_symlink() or not path.resolve().is_relative_to(SKILL.resolve()):
             raise ValueError(f"Example must be local: {key}")

@@ -14,7 +14,7 @@
 
 - 案例分析将管理建议与案例事实相连，计算题列出公式、分母、单位及适用条件。
 - 文件工具可检查 Word 残留批注、对照评分要求、核查 APA 引用、按最终 PDF 复核正文页数。
-- 12.0 可读取本地 Canvas 固定分值评分表，并对照定稿逐项核对所选等级和引用的原句。可直接问：“按这张表给我的草稿自评，说明每项扣分的依据，给我一条能升到下一档的改法。”[示例、命令与适用范围](belhaven-mba-course-agent/references/rated-draft.md)
+- 可读取本地 Canvas 固定档与区间档评分表，逐项核对等级、定稿引句及实际得分。只确定等级时，保留可取分值的上下界。可以直接问：“按这张表自评，把证据和上一档的要求给我，保存一份反馈单。”[区间示例与适用范围](belhaven-mba-course-agent/references/range-review.md)
 - 可根据教授评语起草回复。涉及课程页面时，根据宿主实际能力和用户授权核对提交状态。
 
 按各门课程的要求使用 AI 并注明辅助范围。试用数据为虚构教学案例。详细用法见[作业文件交付](belhaven-mba-course-agent/references/assignment-delivery.md)和[其他宿主安装方法](belhaven-mba-course-agent/references/getting-started.md)。
@@ -31,6 +31,8 @@ python -X utf8 -B -m unittest discover -s belhaven-mba-course-agent/tests
 构建后，`workbuddy/belhaven-mba-course-agent.zip` 是 WorkBuddy 专版，仓库根目录中的同名 ZIP 是通用版。还会生成纯文本助手指令和 Copilot Agent 配置。
 
 ## 验证范围
+
+13.0 的演练包括区间两端的归属、与固定分项相加、只定档时的总分区间，以及证据缺失时暂缓汇总。可运行 `python -X utf8 belhaven-mba-course-agent/scripts/demo_range_review.py --feedback-md pilot-feedback.md` 查看学生版反馈。[GitHub 项目评分与采用细节](belhaven-mba-course-agent/references/github-selection-v13.md)
 
 12.0 的评分样例覆盖正常评分、档位与手填分数冲突，以及定稿缺少所引原句。复跑可用 `python -X utf8 belhaven-mba-course-agent/scripts/demo_rated_review.py`。评分方法及采用的上游源码见[12.0 GitHub 选型](belhaven-mba-course-agent/references/github-selection-v12.md)。
 

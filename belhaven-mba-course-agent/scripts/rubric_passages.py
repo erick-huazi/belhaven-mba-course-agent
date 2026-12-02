@@ -20,6 +20,8 @@ def check_draft(report, review, draft_path):
     if expected is not None:
         draft["binding"] = "matched" if expected.lower() == digest else "changed"
     if draft["binding"] == "changed":
+        for row in report.get("criteria", []):
+            row.pop("draft_evidence_status", None)
         report["issues"].append({"code": "reviewed_draft_changed"})
     elif report.get("criteria"):
         try:
@@ -32,7 +34,7 @@ def check_draft(report, review, draft_path):
             draft["body_range"] = {"pages" if is_pdf else "lines": bounds}
         source = {row["id"].strip(): row for row in review["criteria"]}
         for criterion in report["criteria"]:
-            if criterion["status"] != "assessed":
+            if criterion["status"] not in ("assessed", "level_only"):
                 continue
             ident = criterion["id"]
             criterion["draft_evidence_status"] = "located"
@@ -56,4 +58,6 @@ def check_draft(report, review, draft_path):
             report["issues"].append({"code": "reviewed_draft_changed"})
     if report["issues"]:
         report.update(status="needs_review", complete=False, aggregate=None)
+        if any(issue["code"] != "range_points_pending" for issue in report["issues"]):
+            report.pop("possible_points", None)
     return report

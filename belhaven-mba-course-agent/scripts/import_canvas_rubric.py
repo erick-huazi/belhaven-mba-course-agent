@@ -1,4 +1,4 @@
-"""Import one saved Canvas Rubric API object for a local fixed-level rubric review."""
+"""Import one saved Canvas Rubric API object for a local rubric review."""
 import argparse
 import hashlib
 import json
@@ -69,10 +69,10 @@ def convert(raw, source):
             reference["unscored_criteria"].append(row)
             continue
         if uses_range:
-            raise InputError(f"{field} uses a range; review the range boundaries separately")
+            row["criterion_use_range"] = True
         ratings = item.get("ratings")
         if not isinstance(ratings, list) or not ratings:
-            raise InputError(f"{field}.ratings must list the fixed rating levels")
+            raise InputError(f"{field}.ratings must list the rating levels")
         row["ratings"] = []
         for pos, rating in enumerate(ratings):
             name = f"{field}.ratings[{pos}]"

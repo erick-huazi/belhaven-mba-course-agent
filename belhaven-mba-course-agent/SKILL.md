@@ -1,7 +1,7 @@
 ---
 name: belhaven-mba-course-agent
 metadata:
-  version: "12.0"
+  version: "13.0"
 description: 协助处理 Belhaven University MBA 课程作业、案例论文、教授评语与 Canvas 提交核验。支持按指定正文页数精简作业，核对新 PDF 的实际分页、保留的论据与限定条件，以及 APA 引文、数据和评分要求。
 ---
 
@@ -19,7 +19,7 @@ description: 协助处理 Belhaven University MBA 课程作业、案例论文、
 
 ## 准备与审阅作业
 
-- 学生问“按教授的表能得几分、哪里该改”时，保留每一档的原文和分值，从定稿引述支撑该档的句子，解释它还缺哪项条件才够下一档。给定稿和本地 Canvas 评分表 JSON 时，使用“评分表与定稿”工具逐项核验。纸质或截图评分表按可读的原文转录。评分档或引文对不上时，列出待核项并暂缓给总分。最后给出针对该项的具体改稿建议。
+- 学生问“按教授的表能得几分、哪里该改”时，保留每一档的原文和分值，从定稿引述支撑该档的句子，解释它还缺哪项条件才够下一档。给定稿和本地 Canvas 评分表 JSON 时，使用“评分表与定稿”工具逐项核验。纸质或截图评分表按可读的原文转录。评分档或引文对不上时，列出待核项并暂缓给总分。若只知道所属区间，保留开闭端点。用稿中原句和上一级描述说明要补什么证据，最后给出针对该项的具体改稿建议。
 
 - 学生要求完成作业且材料充足时，按题目逐问作答，按课程和作业分别产出实际可编辑的 Word 到当前工作空间，再打开成品复核。在 WorkBuddy 或其他支持文件的软件中，可以使用宿主文档工具，或按[Word 交付说明](references/assignment-delivery.md)生成文件。需要指定课程模板时在模板副本中编辑。仅需对话答案时遵循学生要求。
 
@@ -73,6 +73,7 @@ description: 协助处理 Belhaven University MBA 课程作业、案例论文、
 | 案例事实、伦理框架或 APA 引文连接不清 | [按具体主张审阅原文与引用](references/case-evidence.md) |
 | 要把稿子压到两页，又担心删掉评分要点 | [对照三份 Word/PDF 演练](references/length-review.md)；[看英文改写](references/two-page-editing.md) |
 | 只需核对交稿的正文页数 | [检查起止页和混排页](references/page-limit.md) |
+| 老师使用区间档，或需要一份能读的反馈单 | [区间得分、相邻等级与学生反馈](references/range-review.md) |
 | 希望给出自评总分 | [从教师原表生成自评项并逐项对齐](references/rubric-alignment.md) |
 | Canvas 有不同分值档，想知道定稿为什么落在某一档 | [评分表与定稿](references/rated-draft.md) |
 | 教材版次、作者或 DOI 对不上 | [比较两份独立取得的书目记录](references/metadata.md) |
@@ -82,4 +83,4 @@ description: 协助处理 Belhaven University MBA 课程作业、案例论文、
 | 换软件或提交中断后续办 | [导出单项交接并对账](references/resume.md) |
 | 需要比较助手是否按要求行事 | [使用合成场景和可观察的动作记录](references/behavior-evals.md) |
 
-本版见 [12.0 GitHub 评分与档位核验](references/github-selection-v12.md)。历版选型及验证见 [11.0](references/github-selection-v11.md)、 [10.0](references/github-selection-v10.md)、[9.0](references/github-selection-v9.md)、[8.0](references/github-selection-v8.md)、[7.0](references/github-selection-v7.md)、[6.0](references/github-selection-v6.md)、[5.0](references/github-selection-v5.md)、[4.0](references/github-selection-v4.md)、[3.0](references/github-selection-v3.md) 和 [2.0](references/github-selection.md)。
+本版见 [13.0 区间评分的 GitHub 选型](references/github-selection-v13.md)。历版选型及验证见 [12.0](references/github-selection-v12.md)、[11.0](references/github-selection-v11.md)、 [10.0](references/github-selection-v10.md)、[9.0](references/github-selection-v9.md)、[8.0](references/github-selection-v8.md)、[7.0](references/github-selection-v7.md)、[6.0](references/github-selection-v6.md)、[5.0](references/github-selection-v5.md)、[4.0](references/github-selection-v4.md)、[3.0](references/github-selection-v3.md) 和 [2.0](references/github-selection.md)。

@@ -1,0 +1,24 @@
+{
+  "title": "Pilot memo with a range scale (fictional exercise)",
+  "points_possible": 10,
+  "data": [
+    {
+      "id": "analysis", "description": "Interpret the pilot results", "points": 6,
+      "criterion_use_range": true,
+      "ratings": [
+        {"id": "explain", "description": "Report the change and examine an alternative cause", "long_description": "Identify a competing explanation and name an operating record that could distinguish it from the proposed cause.", "points": 6},
+        {"id": "compare", "description": "Report and compare both periods", "points": 4.5},
+        {"id": "describe", "description": "Describe one period", "points": 2.25},
+        {"id": "absent", "description": "No pilot results", "points": 0}
+      ]
+    },
+    {
+      "id": "decision", "description": "Recommend a follow-up", "points": 4,
+      "criterion_use_range": false,
+      "ratings": [
+        {"id": "specific", "description": "Name the action, duration, and comparator", "points": 4},
+        {"id": "absent", "description": "No follow-up plan", "points": 0}
+      ]
+    }
+  ]
+}
