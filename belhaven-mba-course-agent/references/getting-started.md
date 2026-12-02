@@ -1,6 +1,6 @@
 # 在其他软件中使用
 
-**WorkBuddy 11.0** 打开“专家·技能·连接器 → 技能 → 添加技能 → 上传技能”，选择发布文件 `workbuddy/belhaven-mba-course-agent.zip`。在“已安装”中找到“MBA 课程作业助手”或 `belhaven-mba-course-agent`，确认已启用后开一个新任务。把本次通知、作业原题、案例材料和已有评分表添入同一工作空间。[WorkBuddy 官方操作说明](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
+**WorkBuddy 12.0** 打开“专家·技能·连接器 → 技能 → 添加技能 → 上传技能”，选择发布文件 `workbuddy/belhaven-mba-course-agent.zip`。在“已安装”中找到“MBA 课程作业助手”或 `belhaven-mba-course-agent`，确认已启用后开一个新任务。把本次通知、作业原题、案例材料和已有评分表添入同一工作空间。[WorkBuddy 官方操作说明](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
 
 可以直接发这句：“用 MBA 课程作业助手完成附件里的作业。按原题逐问作答，按评分表复核，每份作业分别保存为可编辑的 Word，把文件给我。”想先试用时，只附包中的 [虚构案例题](../examples/workbuddy/brief.md) 即可。程序的独立示例见[Word 交付说明](assignment-delivery.md)。
 

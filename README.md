@@ -14,6 +14,7 @@
 
 - 案例分析将管理建议与案例事实相连，计算题列出公式、分母、单位及适用条件。
 - 文件工具可检查 Word 残留批注、对照评分要求、核查 APA 引用、按最终 PDF 复核正文页数。
+- 12.0 可读取本地 Canvas 固定分值评分表，并对照定稿逐项核对所选等级和引用的原句。可直接问：“按这张表给我的草稿自评，说明每项扣分的依据，给我一条能升到下一档的改法。”[示例、命令与适用范围](belhaven-mba-course-agent/references/rated-draft.md)
 - 可根据教授评语起草回复。涉及课程页面时，根据宿主实际能力和用户授权核对提交状态。
 
 按各门课程的要求使用 AI 并注明辅助范围。试用数据为虚构教学案例。详细用法见[作业文件交付](belhaven-mba-course-agent/references/assignment-delivery.md)和[其他宿主安装方法](belhaven-mba-course-agent/references/getting-started.md)。
@@ -30,5 +31,7 @@ python -X utf8 -B -m unittest discover -s belhaven-mba-course-agent/tests
 构建后，`workbuddy/belhaven-mba-course-agent.zip` 是 WorkBuddy 专版，仓库根目录中的同名 ZIP 是通用版。还会生成纯文本助手指令和 Copilot Agent 配置。
 
 ## 验证范围
+
+12.0 的评分样例覆盖正常评分、档位与手填分数冲突，以及定稿缺少所引原句。复跑可用 `python -X utf8 belhaven-mba-course-agent/scripts/demo_rated_review.py`。评分方法及采用的上游源码见[12.0 GitHub 选型](belhaven-mba-course-agent/references/github-selection-v12.md)。
 
 11.0 专版已通过 WorkBuddy 5.11.3 自带的技能格式校验器。在其内置 Python 3.13.14 下，随包练习可生成原生 Word 表格。另用两道全新虚构题验证了独立助手按技能起草、计算和交付两份单页 Word 的流程。WorkBuddy 桌面端导入后由其对话模型自动调用，仍待现场验收。具体选型依据见[四个 GitHub 项目比较](belhaven-mba-course-agent/references/github-selection-v11.md)。

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 import re
 from pathlib import PureWindowsPath
@@ -19,6 +20,12 @@ LIMIT_NUMBER = 1_000_000
 
 class InputError(ValueError):
     pass
+
+
+class CriterionError(InputError):
+    def __init__(self, criterion_id, detail):
+        self.criterion_id = criterion_id
+        super().__init__(f"criterion {criterion_id!r}: {detail}")
 
 
 def require_object(value, name):
@@ -47,6 +54,50 @@ def require_number(value, name, *, min_value, max_value, positive=False):
     if not valid or (positive and value <= 0):
         raise InputError(f"{name} is outside its permitted range")
     return float(value)
+
+
+def fixed_ratings(entry, weight, name):
+    """Validate a discrete instructor scale and index its levels within this criterion."""
+    if entry.get("criterion_use_range", False) is not False:
+        raise InputError(f"{name}.criterion_use_range must be false; range grading is unsupported")
+    if "ratings" not in entry:
+        return {}
+    levels = entry["ratings"]
+    if not isinstance(levels, list) or not levels:
+        raise InputError(f"{name}.ratings must be a nonempty list of fixed levels")
+    ratings = {}
+    for index, level in enumerate(levels):
+        label = f"{name}.ratings[{index}]"
+        level = require_object(level, label)
+        ident = require_text(level.get("id"), label + ".id")
+        if ident in ratings:
+            raise InputError(f"{name}.ratings has duplicate id {ident!r}")
+        rating = {"id": ident, "description": require_text(level.get("description"), label + ".description"),
+                  "points": require_number(level.get("points"), label + ".points", min_value=0, max_value=weight)}
+        if "long_description" in level:
+            rating["long_description"] = require_text(level["long_description"], label + ".long_description")
+        ratings[ident] = rating
+    if max(level["points"] for level in ratings.values()) != weight:
+        raise InputError(f"{name}.ratings must include a level worth the full criterion weight")
+    return ratings
+
+
+def assess_points(judgment, ratings, weight, name):
+    if not ratings:
+        if "rating_id" in judgment:
+            raise InputError(f"{name} has no fixed levels for this rating_id")
+        fraction = require_number(judgment.get("fraction"), name + ".judgment.fraction", min_value=0, max_value=1)
+        return {"fraction": fraction, "earned_points": weight * fraction}
+    rating_id = require_text(judgment.get("rating_id"), name + ".judgment.rating_id")
+    if rating_id not in ratings:
+        raise InputError(f"{name}.judgment.rating_id {rating_id!r} is not a level for this criterion")
+    level = ratings[rating_id]
+    fraction = level["points"] / weight
+    if "fraction" in judgment:
+        supplied = require_number(judgment["fraction"], name + ".judgment.fraction", min_value=0, max_value=1)
+        if not math.isclose(supplied, fraction, rel_tol=1e-12):
+            raise InputError(f"{name}.judgment.fraction conflicts with level {rating_id!r}")
+    return {"rating_id": rating_id, "rating": level, "fraction": fraction, "earned_points": level["points"]}
 
 
 def check_binding(item, root, label):
@@ -84,7 +135,48 @@ def check_binding(item, root, label):
     return {"path": path, "sha256": expected.lower(), "status": "hash_matched"}
 
 
-def grade(data, evidence_root=None):
+def grade_criterion(entry, ident, name, root, template_source):
+    description = require_text(entry.get("description"), name + ".description")
+    weight = require_number(entry.get("weight"), name + ".weight", min_value=0,
+                            max_value=LIMIT_NUMBER, positive=True)
+    ratings = fixed_ratings(entry, weight, name)
+    judgment = require_object(entry.get("judgment"), name + ".judgment")
+    status = judgment.get("status")
+    if status not in ("assessed", "unknown", "not_assessed"):
+        raise InputError(name + ".judgment.status must be assessed, unknown, or not_assessed")
+    result = {"id": ident, "description": description, "weight": weight, "status": status}
+    if "long_description" in entry:
+        result["long_description"] = require_text(entry["long_description"], name + ".long_description")
+    if status == "assessed":
+        if template_source or description == TEMPLATE["criteria"][0]["description"]:
+            raise InputError(name + " cannot be assessed while template placeholders remain")
+        result.update(assess_points(judgment, ratings, weight, name))
+        reviewer = require_text(judgment.get("reviewer"), name + ".judgment.reviewer")
+        reason = require_text(judgment.get("reason"), name + ".judgment.reason")
+        evidence = judgment.get("evidence")
+        if not isinstance(evidence, list) or not 1 <= len(evidence) <= 30:
+            raise InputError(name + ".judgment.evidence must be a nonempty list")
+        checked = []
+        for ei, item in enumerate(evidence):
+            item = require_object(item, f"{name}.judgment.evidence[{ei}]")
+            checked_item = {"location": require_text(item.get("location"), "evidence.location"),
+                            "detail": require_text(item.get("detail"), "evidence.detail")}
+            file_binding = check_binding(item, root, f"{name}.judgment.evidence[{ei}]")
+            if file_binding is not None:
+                checked_item["binding"] = file_binding
+            checked.append(checked_item)
+        result.update({"reviewer": reviewer, "reason": reason,
+                       "evidence": checked})
+    else:
+        if judgment.get("fraction") is not None:
+            raise InputError(name + " cannot have a fraction while not assessed")
+        if judgment.get("rating_id") is not None:
+            raise InputError(name + " cannot select a rating while not assessed")
+        result["reason"] = require_text(judgment.get("reason"), name + ".judgment.reason")
+    return result
+
+
+def grade(data, evidence_root=None, *, row_issues=None):
     root = None
     if evidence_root is not None:
         try:
@@ -107,7 +199,10 @@ def grade(data, evidence_root=None):
     criteria = data.get("criteria")
     if not isinstance(criteria, list) or not 1 <= len(criteria) <= MAX_CRITERIA:
         raise InputError(f"criteria must contain 1 to {MAX_CRITERIA} entries")
-    results, ids, incomplete = [], set(), False
+    template_source = (title == TEMPLATE["rubric"]["title"] or
+                       location == TEMPLATE["rubric"]["source"]["location"] or
+                       source_detail == TEMPLATE["rubric"]["source"]["detail"])
+    results, ids = [], set()
     for index, entry in enumerate(criteria):
         name = f"criteria[{index}]"
         entry = require_object(entry, name)
@@ -115,48 +210,19 @@ def grade(data, evidence_root=None):
         if ident in ids:
             raise InputError("criterion IDs must be unique")
         ids.add(ident)
-        description = require_text(entry.get("description"), name + ".description")
-        weight = require_number(entry.get("weight"), name + ".weight", min_value=0,
-                                max_value=LIMIT_NUMBER, positive=True)
-        judgment = require_object(entry.get("judgment"), name + ".judgment")
-        status = judgment.get("status")
-        if status not in ("assessed", "unknown", "not_assessed"):
-            raise InputError(name + ".judgment.status must be assessed, unknown, or not_assessed")
-        result = {"id": ident, "description": description, "weight": weight, "status": status}
-        if status == "assessed":
-            if (title == TEMPLATE["rubric"]["title"]
-                or location == TEMPLATE["rubric"]["source"]["location"]
-                or source_detail == TEMPLATE["rubric"]["source"]["detail"]
-                or description == TEMPLATE["criteria"][0]["description"]):
-                raise InputError(name + " cannot be assessed while template placeholders remain")
-            fraction = require_number(judgment.get("fraction"), name + ".judgment.fraction",
-                                      min_value=0, max_value=1)
-            reviewer = require_text(judgment.get("reviewer"), name + ".judgment.reviewer")
-            reason = require_text(judgment.get("reason"), name + ".judgment.reason")
-            evidence = judgment.get("evidence")
-            if not isinstance(evidence, list) or not 1 <= len(evidence) <= 30:
-                raise InputError(name + ".judgment.evidence must be a nonempty list")
-            checked = []
-            for ei, item in enumerate(evidence):
-                item = require_object(item, f"{name}.judgment.evidence[{ei}]")
-                checked_item = {"location": require_text(item.get("location"), "evidence.location"),
-                                "detail": require_text(item.get("detail"), "evidence.detail")}
-                file_binding = check_binding(item, root, f"{name}.judgment.evidence[{ei}]")
-                if file_binding is not None:
-                    checked_item["binding"] = file_binding
-                checked.append(checked_item)
-            result.update({"fraction": fraction, "reviewer": reviewer, "reason": reason,
-                           "evidence": checked})
-        else:
-            if judgment.get("fraction") is not None:
-                raise InputError(name + " cannot have a fraction while not assessed")
-            incomplete = True
-            result["reason"] = require_text(judgment.get("reason"), name + ".judgment.reason")
+        try:
+            result = grade_criterion(entry, ident, name, root, template_source)
+        except InputError as exc:
+            if row_issues is None:
+                raise CriterionError(ident, str(exc)) from exc
+            row_issues.append({"code": "invalid_review_evidence_or_judgment", "id": ident, "detail": str(exc)})
+            continue
         results.append(result)
     total_weight = sum(x["weight"] for x in results)
+    incomplete = bool(row_issues) or any(row["status"] != "assessed" for row in results)
     score = None
     if not incomplete:
-        score = {"weighted_fraction": sum(x["weight"] * x["fraction"] for x in results) / total_weight,
+        score = {"weighted_fraction": math.fsum(x["earned_points"] for x in results) / total_weight,
                  "maximum_weight": total_weight}
     source_result = {"location": location, "detail": source_detail}
     if source_binding is not None:
@@ -210,8 +276,9 @@ def review_from_reference(document, evidence_root=None):
         row = require_object(row, f"reference.criteria[{i}]")
         entries.append({"id": row.get("id"), "description": row.get("description"),
                         "weight": row.get("points"),
+                        **{key: deepcopy(row[key]) for key in ("ratings", "long_description", "criterion_use_range") if key in row},
                         "judgment": {"status": "not_assessed", "reason": "Awaiting evidence review"}})
-    review = {"rubric": document.get("rubric"), "criteria": entries}
+    review = {"rubric": deepcopy(document.get("rubric")), "criteria": entries}
     normalized = grade(review, evidence_root)
     if "total_points" in document:
         declared = require_number(document["total_points"], "reference.total_points",
@@ -219,6 +286,9 @@ def review_from_reference(document, evidence_root=None):
         if not math.isclose(declared, math.fsum(item["weight"] for item in normalized["criteria"]),
                             rel_tol=1e-12, abs_tol=1e-12):
             raise InputError("reference.total_points differs from the sum of the criterion points")
+    if review["rubric"]["source"].get("format") == "canvas-rubric-v1":
+        from import_canvas_rubric import verify_canvas_reference
+        verify_canvas_reference(document, evidence_root)
     return review
 
 
@@ -239,7 +309,7 @@ def compare_with_reference(review, reference_review, evidence_root=None):
     if meta.get("title") != expected_meta["title"]:
         issue("rubric_title_changed")
     source = require_object(meta.get("source"), "review.rubric.source")
-    for key in ("location", "detail", "binding"):
+    for key in ("location", "detail", "binding", "format"):
         if source.get(key) != expected_meta["source"].get(key):
             issue("rubric_source_changed", field=key)
     for i, row in enumerate(criteria):
@@ -259,6 +329,17 @@ def compare_with_reference(review, reference_review, evidence_root=None):
                                 min_value=0, max_value=LIMIT_NUMBER, positive=True)
         if points != baseline["weight"]:
             issue("points_changed", id=ident, expected=baseline["weight"], actual=points)
+        if row.get("long_description") != baseline.get("long_description"):
+            issue("long_description_changed", id=ident)
+        try:
+            previous = fixed_ratings(baseline, baseline["weight"], "reference criterion " + ident)
+            actual = fixed_ratings(row, points, "review criterion " + ident)
+        except InputError as exc:
+            issue("invalid_rating_scale", id=ident, detail=str(exc))
+            continue
+        if previous != actual:
+            changed = sorted(key for key in previous.keys() | actual.keys() if previous.get(key) != actual.get(key))
+            issue("rating_scale_changed", id=ident, ratings=changed)
     for ident in expected:
         if ident not in seen:
             issue("missing_criterion", id=ident)
@@ -269,7 +350,7 @@ def compare_with_reference(review, reference_review, evidence_root=None):
     if issues:
         return report
     try:
-        score = grade(review, evidence_root)
+        score = grade(review, evidence_root, row_issues=issues)
     except InputError as exc:
         issue("invalid_review_evidence_or_judgment", detail=str(exc))
         return report
@@ -282,14 +363,15 @@ def compare_with_reference(review, reference_review, evidence_root=None):
         total = score["aggregate"]
         report.update(status="ready", complete=True,
                       aggregate={**total, "earned_points": math.fsum(
-                          item["weight"] * item["fraction"] for item in score["criteria"])})
+                          item["earned_points"] for item in score["criteria"])})
     return report
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Offline advisory calculation from explicitly supplied rubric criteria, human judgments and evidence. Optionally checks bound files under an explicit local root; never infers quality, uploads data, or assigns official grades.",
-        epilog=("For each criterion use judgment.status=assessed with fraction (0..1), reviewer, "
+        epilog=("For each criterion use judgment.status=assessed with rating_id for a fixed level "
+                "or fraction (0..1) for a criterion without levels, plus reviewer, "
                 "reason and evidence, a nonempty list of {location, detail} objects; or use "
                 "unknown/not_assessed with a reason and no fraction. The rubric requires a "
                 "title and source object with location and detail. Unassessed criteria suppress "
@@ -299,7 +381,10 @@ def main(argv=None):
     parser.add_argument("--against", type=Path, metavar="REFERENCE.json",
                         help="Use an independently transcribed instructor rubric. With --template, emit its rows for review.")
     parser.add_argument("--evidence-root", type=Path, help="Strictly check source and each assessed evidence binding: {path: relative local path, sha256: hex}; refuses paths outside this root")
+    parser.add_argument("--draft", type=Path, help="Check quoted evidence against this local final draft; requires input and --against")
     args = parser.parse_args(argv)
+    if args.draft and (not args.input or not args.against or args.template):
+        parser.error("--draft requires a review input and --against")
     if args.template and not args.against:
         if args.input or args.evidence_root:
             parser.error("--template cannot be combined with input or evidence root")
@@ -312,8 +397,14 @@ def main(argv=None):
     try:
         if args.against:
             baseline = review_from_reference(read_json(args.against), args.evidence_root)
-            result = baseline if args.template else compare_with_reference(
-                read_json(args.input), baseline, args.evidence_root)
+            if args.template:
+                result = baseline
+            else:
+                review = read_json(args.input)
+                result = compare_with_reference(review, baseline, args.evidence_root)
+                if args.draft:
+                    from rubric_passages import check_draft
+                    result = check_draft(result, review, args.draft)
         else:
             result = grade(read_json(args.input), evidence_root=args.evidence_root)
     except (ValueError, OSError, UnicodeError, RecursionError) as exc:

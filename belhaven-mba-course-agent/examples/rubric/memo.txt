@@ -1,0 +1,3 @@
+Pilot decision memo
+The fill rate increased from 75% to 90%.
+Extend the pilot for two weeks and compare weekly results with a similar store.

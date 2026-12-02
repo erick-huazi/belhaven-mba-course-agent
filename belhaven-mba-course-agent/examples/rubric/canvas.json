@@ -1,0 +1,29 @@
+{
+  "id": 1,
+  "title": "Pilot decision memo (fictional practice rubric)",
+  "points_possible": 10,
+  "data": [
+    {
+      "id": "analysis",
+      "description": "Interpret the pilot",
+      "long_description": "State the observed change and explain one plausible alternative cause.",
+      "points": 6,
+      "criterion_use_range": false,
+      "ratings": [
+        {"id": "full", "criterion_id": "analysis", "description": "Change and alternative cause", "points": 6},
+        {"id": "partial", "criterion_id": "analysis", "description": "Change only", "points": 3},
+        {"id": "absent", "criterion_id": "analysis", "description": "Change missing", "points": 0}
+      ]
+    },
+    {
+      "id": "action",
+      "description": "Recommend a decision",
+      "points": 4,
+      "criterion_use_range": false,
+      "ratings": [
+        {"id": "act", "criterion_id": "action", "description": "Concrete action and follow-up", "points": 4},
+        {"id": "none", "criterion_id": "action", "description": "Action missing", "points": 0}
+      ]
+    }
+  ]
+}
